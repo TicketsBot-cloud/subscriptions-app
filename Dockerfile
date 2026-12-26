@@ -1,32 +1,35 @@
 # Build container
-FROM golang:1.22 AS builder
+FROM golang:1.26 AS builder
 
-RUN apt-get update && apt-get upgrade -y && apt-get install -y ca-certificates git zlib1g-dev
+WORKDIR /build
+COPY go.mod go.sum ./
 
-COPY . /go/src/github.com/TicketsBot/subscriptions-app
-WORKDIR /go/src/github.com/TicketsBot/subscriptions-app
-
-RUN set -Eeux && \
+RUN set -eux && \
     go mod download && \
     go mod verify
 
-RUN GOOS=linux GOARCH=amd64 \
+COPY . .
+
+RUN set -eux && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     go build \
     -tags=jsoniter \
     -trimpath \
     -o main cmd/app/main.go
 
 # Prod container
-FROM ubuntu:latest
+FROM debian:trixie-slim
 
-RUN apt-get update && apt-get upgrade -y && apt-get install -y ca-certificates curl
+RUN set -eux && \
+    apt-get update && \
+    apt-get upgrade -y && \
+    rm -rf /var/lib/apt/lists/* && \
+    useradd -m -u 1000 container
 
-COPY --from=builder /go/src/github.com/TicketsBot/subscriptions-app/main /srv/subscriptions-app/main
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=builder /build/main /srv/subscriptions-app/main
 
-RUN chmod +x /srv/subscriptions-app/main
-
-RUN useradd -m container
-USER container
+USER 1000
 WORKDIR /srv/subscriptions-app
 
 CMD ["/srv/subscriptions-app/main"]

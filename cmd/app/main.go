@@ -10,7 +10,7 @@ import (
 	"github.com/TicketsBot/subscriptions-app/internal/server"
 	"github.com/TicketsBot/subscriptions-app/pkg/patreon"
 	"github.com/getsentry/sentry-go"
-	"github.com/jackc/pgx"
+	"github.com/jackc/pgx/v4"
 	"github.com/jackc/pgx/v4/pgxpool"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"

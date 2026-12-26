@@ -175,22 +175,22 @@ func handleCommand(s *Server, data interaction.ApplicationCommandInteraction) in
 					Fields: []*embed.EmbedField{
 						{
 							Name:   "Status",
-							Value:  patron.Attributes.PatronStatus,
+							Value:  patron.PatronStatus,
 							Inline: true,
 						},
 						{
 							Name:   "Last Charge Status",
-							Value:  patron.Attributes.LastChargeStatus,
+							Value:  patron.LastChargeStatus,
 							Inline: true,
 						},
 						{
 							Name:   "Last Charge Date",
-							Value:  fmt.Sprintf("<t:%d>", patron.Attributes.LastChargeDate.Unix()),
+							Value:  fmt.Sprintf("<t:%d>", patron.LastChargeDate.Unix()),
 							Inline: true,
 						},
 						{
 							Name:   "Join Date",
-							Value:  fmt.Sprintf("<t:%d>", patron.Attributes.PledgeRelationshipStart.Unix()),
+							Value:  fmt.Sprintf("<t:%d>", patron.PledgeRelationshipStart.Unix()),
 							Inline: true,
 						},
 						{

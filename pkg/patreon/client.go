@@ -3,13 +3,14 @@ package patreon
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"time"
 
 	"github.com/TicketsBot/subscriptions-app/internal/config"
-	"github.com/jackc/pgx"
+	"github.com/jackc/pgx/v4"
 	"github.com/jackc/pgx/v4/pgxpool"
 	"go.uber.org/zap"
 	"golang.org/x/time/rate"
@@ -31,7 +32,7 @@ func NewClient(config config.Config, logger *zap.Logger, pool *pgxpool.Pool) *Cl
 	// Get initial tokens from the database
 	var tokens Tokens
 	if err := pool.QueryRow(context.Background(), "SELECT access_token, refresh_token, expires FROM patreon_keys WHERE client_id = $1", config.Patreon.ClientId).Scan(&tokens.AccessToken, &tokens.RefreshToken, &tokens.ExpiresAt); err != nil {
-		if err != pgx.ErrNoRows {
+		if !errors.Is(err, pgx.ErrNoRows) {
 			logger.Error("Failed to get Patreon keys from database", zap.Error(err))
 			return nil
 		}
@@ -83,9 +84,9 @@ func (c *Client) RefreshCredentials(ctx context.Context) error {
 		return err
 	}
 
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		body, err := ioutil.ReadAll(res.Body)
+		body, err := io.ReadAll(res.Body)
 		if err != nil {
 			c.logger.Error(
 				"error reading body of oauth response",
@@ -221,10 +222,10 @@ func (c *Client) FetchPage(ctx context.Context, url string) (PledgeResponse, err
 		return PledgeResponse{}, err
 	}
 
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode != http.StatusOK {
-		body, err := ioutil.ReadAll(res.Body)
+		body, err := io.ReadAll(res.Body)
 		if err != nil {
 			c.logger.Error(
 				"error reading body of pledge response",
